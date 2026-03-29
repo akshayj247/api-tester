@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QA API Tester</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --card: #1c2030;
+    --border: #2a2f42;
+    --accent: #00e5a0;
+    --accent2: #0099ff;
+    --danger: #ff4d6d;
+    --warn: #ffbe0b;
+    --text: #e8eaf0;
+    --muted: #6b7394;
+    --success: #00e5a0;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 18px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 61px);
+  }
+
+  /* ── SIDEBAR (History) ── */
+  .sidebar {
+    width: 270px;
+    min-width: 270px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 16px 20px 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 0.72rem;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-weight: 600;
+  }
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .history-item {
+    padding: 10px 20px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .history-item:hover { background: var(--card); border-left-color: var(--accent); }
+  .history-item .method-pill {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+  .history-item .url-text {
+    font-size: 0.75rem;
+    color: var(--muted);
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .history-item .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .no-history {
+    padding: 30px 20px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── REQUEST PANEL ── */
+  .request-panel {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .url-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  select, input, textarea {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    border-radius: 8px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  select:focus, input:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .method-select {
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    min-width: 110px;
+  }
+
+  .url-input {
+    flex: 1;
+    padding: 10px 16px;
+  }
+
+  .send-btn {
+    padding: 10px 28px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .send-btn:hover { background: #00ffb3; transform: translateY(-1px); }
+  .send-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-family: var(--sans);
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--card);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Headers table */
+  .headers-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .header-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .header-row input {
+    padding: 7px 12px;
+    width: 100%;
+  }
+  .icon-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--danger);
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--danger); color: #fff; }
+  .add-row-btn {
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-weight: 600;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+  .add-row-btn:hover { background: var(--card); }
+
+  .body-textarea {
+    width: 100%;
+    padding: 12px 16px;
+    min-height: 120px;
+    resize: vertical;
+    line-height: 1.6;
+    font-size: 0.82rem;
+  }
+
+  /* ── RESPONSE PANEL ── */
+  .response-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px 28px;
+    background: var(--bg);
+  }
+
+  .response-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .response-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+  .status-badge {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+  .time-badge {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--card);
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .size-badge {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--card);
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .copy-btn {
+    margin-left: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .response-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  pre {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow-x: auto;
+    min-height: 60px;
+  }
+
+  .placeholder-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--muted);
+    text-align: center;
+    gap: 10px;
+  }
+  .placeholder-msg .icon { font-size: 2.5rem; opacity: 0.4; }
+  .placeholder-msg p { font-size: 0.85rem; }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--accent);
+    font-size: 0.85rem;
+    padding: 20px 0;
+  }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Method colors */
+  .GET    { background: #0099ff22; color: #0099ff; border: 1px solid #0099ff44; }
+  .POST   { background: #00e5a022; color: #00e5a0; border: 1px solid #00e5a044; }
+  .PUT    { background: #ffbe0b22; color: #ffbe0b; border: 1px solid #ffbe0b44; }
+  .PATCH  { background: #ff9f4322; color: #ff9f43; border: 1px solid #ff9f4344; }
+  .DELETE { background: #ff4d6d22; color: #ff4d6d; border: 1px solid #ff4d6d44; }
+
+  .s2xx { background: #00e5a022; color: #00e5a0; }
+  .s3xx { background: #0099ff22; color: #0099ff; }
+  .s4xx { background: #ffbe0b22; color: #ffbe0b; }
+  .s5xx { background: #ff4d6d22; color: #ff4d6d; }
+
+  /* JSON Syntax */
+  .json-key   { color: #79d4f1; }
+  .json-str   { color: #a8ff78; }
+  .json-num   { color: #ffbe0b; }
+  .json-bool  { color: #ff9f43; }
+  .json-null  { color: #ff4d6d; }
+
+  /* Error box */
+  .error-box {
+    background: #ff4d6d11;
+    border: 1px solid #ff4d6d44;
+    border-radius: 10px;
+    padding: 16px 20px;
+    color: var(--danger);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  /* ── AUTH STYLES ── */
+  .auth-section { padding: 4px 0; }
+  .auth-type-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .auth-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 1px; white-space: nowrap; }
+  .auth-type-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .auth-pill {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .auth-pill:hover { color: var(--text); border-color: var(--accent); }
+  .auth-pill.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .auth-content { display: none; }
+  .auth-content.active { display: block; }
+  .auth-info {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .auth-field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); letter-spacing: 1px; }
+  .auth-input { padding: 9px 14px; width: 100%; }
+  .auth-hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .auth-hint code {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 0.7rem;
+  }
+  .eye-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 10px;
+    height: 36px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .eye-btn:hover { border-color: var(--accent); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .url-row { flex-wrap: wrap; }
+    .send-btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">QA <span>API</span> Tester</div>
+  <div class="badge">BETA</div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      HISTORY
+      <button class="clear-btn" onclick="clearHistory()">CLEAR ALL</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="no-history">No requests yet.<br/>Send your first API call!</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- REQUEST PANEL -->
+    <div class="request-panel">
+
+      <!-- URL ROW -->
+      <div class="url-row">
+        <select class="method-select" id="method" onchange="updateMethodColor()">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input class="url-input" type="text" id="urlInput"
+          placeholder="https://api.example.com/endpoint"
+          value="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyCPGCnMzgCepVR5NPIdWbtyj7RIbM6ljq0"/>
+        <button class="send-btn" id="sendBtn" onclick="sendRequest()">▶ Send</button>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('headers', this)">Headers</button>
+        <button class="tab" onclick="switchTab('body', this)">Body</button>
+        <button class="tab" onclick="switchTab('params', this)">Params</button>
+        <button class="tab" onclick="switchTab('auth', this)">🔐 Auth</button>
+      </div>
+
+      <!-- HEADERS TAB -->
+      <div class="tab-content active" id="tab-headers">
+        <div id="headersContainer">
+          <div class="header-row">
+            <input type="text" placeholder="Key" value="Content-Type"/>
+            <input type="text" placeholder="Value" value="application/json"/>
+            <button class="icon-btn" onclick="removeHeaderRow(this)">×</button>
+          </div>
+        </div>
+        <button class="add-row-btn" onclick="addHeaderRow()">+ Add Header</button>
+      </div>
+
+      <!-- BODY TAB -->
+      <div class="tab-content" id="tab-body">
+        <textarea class="body-textarea" id="bodyInput" placeholder='{"key": "value"}'>{
+  "contents": [
+    {
+      "parts": [
+        {
+          "text": "Explain how a rainbow forms in 2 sentences."
+        }
+      ]
+    }
+  ]
+}</textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="add-row-btn" onclick="formatJSON()">⚡ Format JSON</button>
+          <button class="add-row-btn" onclick="clearBody()">🗑 Clear</button>
+        </div>
+      </div>
+
+      <!-- PARAMS TAB -->
+      <div class="tab-content" id="tab-params">
+        <div id="paramsContainer">
+          <div class="header-row">
+            <input type="text" placeholder="Key" value="key"/>
+            <input type="text" placeholder="Value" value="AIzaSyCPGCnMzgCepVR5NPIdWbtyj7RIbM6ljq0"/>
+            <button class="icon-btn" onclick="removeHeaderRow(this)">×</button>
+          </div>
+        </div>
+        <button class="add-row-btn" onclick="addParamRow()">+ Add Param</button>
+      </div>
+
+      <!-- AUTH TAB -->
+      <div class="tab-content" id="tab-auth">
+        <div class="auth-section">
+          <div class="auth-type-row">
+            <label class="auth-label">Auth Type</label>
+            <div class="auth-type-pills">
+              <button class="auth-pill active" onclick="switchAuth('none', this)">No Auth</button>
+              <button class="auth-pill" onclick="switchAuth('bearer', this)">Bearer Token</button>
+              <button class="auth-pill" onclick="switchAuth('basic', this)">Basic Auth</button>
+              <button class="auth-pill" onclick="switchAuth('apikey', this)">API Key</button>
+            </div>
+          </div>
+          <div class="auth-content active" id="auth-none">
+            <div class="auth-info">🔓 No authentication will be sent with this request.</div>
+          </div>
+          <div class="auth-content" id="auth-bearer">
+            <div class="auth-field-group">
+              <label class="field-label">Token</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="password" id="bearerToken" class="auth-input" placeholder="Paste your Bearer / JWT token here..."/>
+                <button class="eye-btn" onclick="toggleVisibility('bearerToken', this)">👁</button>
+              </div>
+              <div class="auth-hint">Sends as: <code>Authorization: Bearer &lt;token&gt;</code></div>
+            </div>
+          </div>
+          <div class="auth-content" id="auth-basic">
+            <div class="auth-field-group">
+              <label class="field-label">Username</label>
+              <input type="text" id="basicUser" class="auth-input" placeholder="Enter username"/>
+            </div>
+            <div class="auth-field-group" style="margin-top:10px;">
+              <label class="field-label">Password</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="password" id="basicPass" class="auth-input" placeholder="Enter password"/>
+                <button class="eye-btn" onclick="toggleVisibility('basicPass', this)">👁</button>
+              </div>
+              <div class="auth-hint">Sends as: <code>Authorization: Basic &lt;base64(user:pass)&gt;</code></div>
+            </div>
+          </div>
+          <div class="auth-content" id="auth-apikey">
+            <div class="auth-field-group">
+              <label class="field-label">Key Name</label>
+              <input type="text" id="apiKeyName" class="auth-input" placeholder="e.g. X-API-Key, api_key, Authorization"/>
+            </div>
+            <div class="auth-field-group" style="margin-top:10px;">
+              <label class="field-label">Key Value</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="password" id="apiKeyValue" class="auth-input" placeholder="Paste your API key here..."/>
+                <button class="eye-btn" onclick="toggleVisibility('apiKeyValue', this)">👁</button>
+              </div>
+            </div>
+            <div class="auth-field-group" style="margin-top:10px;">
+              <label class="field-label">Add To</label>
+              <select id="apiKeyLocation" class="method-select" style="min-width:180px;">
+                <option value="header">Request Header</option>
+                <option value="query">Query Params</option>
+              </select>
+              <div class="auth-hint">Header → <code>KeyName: KeyValue</code> &nbsp;|&nbsp; Query → <code>?KeyName=KeyValue</code></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /request-panel -->
+
+    <!-- RESPONSE PANEL -->
+    <div class="response-panel" id="responsePanel">
+      <div class="placeholder-msg" id="placeholderMsg">
+        <div class="icon">🚀</div>
+        <p>Hit <strong>Send</strong> to fire your first request!</p>
+        <p style="font-size:0.75rem;opacity:0.6">Response will appear here</p>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ── STATE ──────────────────────────────────
+let history = JSON.parse(localStorage.getItem('qa_api_history') || '[]');
+renderHistory();
+
+// ── METHOD COLOR ───────────────────────────
+function updateMethodColor() {
+  const m = document.getElementById('method');
+  m.className = 'method-select ' + m.value;
+}
+updateMethodColor();
+
+// ── AUTH ───────────────────────────────────
+let currentAuthType = 'none';
+
+function switchAuth(type, btn) {
+  currentAuthType = type;
+  document.querySelectorAll('.auth-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.auth-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('auth-' + type).classList.add('active');
+}
+
+function toggleVisibility(id, btn) {
+  const el = document.getElementById(id);
+  if (el.type === 'password') { el.type = 'text'; btn.textContent = '🙈'; }
+  else { el.type = 'password'; btn.textContent = '👁'; }
+}
+
+function getAuthHeaders() {
+  const headers = {};
+  if (currentAuthType === 'bearer') {
+    const token = document.getElementById('bearerToken').value.trim();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+  } else if (currentAuthType === 'basic') {
+    const user = document.getElementById('basicUser').value.trim();
+    const pass = document.getElementById('basicPass').value.trim();
+    if (user) headers['Authorization'] = 'Basic ' + btoa(user + ':' + pass);
+  } else if (currentAuthType === 'apikey') {
+    const loc = document.getElementById('apiKeyLocation').value;
+    const name = document.getElementById('apiKeyName').value.trim();
+    const val  = document.getElementById('apiKeyValue').value.trim();
+    if (loc === 'header' && name && val) headers[name] = val;
+  }
+  return headers;
+}
+
+function getAuthQueryParam() {
+  if (currentAuthType === 'apikey') {
+    const loc  = document.getElementById('apiKeyLocation').value;
+    const name = document.getElementById('apiKeyName').value.trim();
+    const val  = document.getElementById('apiKeyValue').value.trim();
+    if (loc === 'query' && name && val) return { [name]: val };
+  }
+  return {};
+}
+
+// ── TABS ───────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── HEADERS ────────────────────────────────
+function addHeaderRow() {
+  const c = document.getElementById('headersContainer');
+  const row = document.createElement('div');
+  row.className = 'header-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Key"/>
+    <input type="text" placeholder="Value"/>
+    <button class="icon-btn" onclick="removeHeaderRow(this)">×</button>`;
+  c.appendChild(row);
+}
+function addParamRow() {
+  const c = document.getElementById('paramsContainer');
+  const row = document.createElement('div');
+  row.className = 'header-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Key"/>
+    <input type="text" placeholder="Value"/>
+    <button class="icon-btn" onclick="removeHeaderRow(this)">×</button>`;
+  c.appendChild(row);
+}
+function removeHeaderRow(btn) {
+  btn.parentElement.remove();
+}
+
+function getHeaders() {
+  const rows = document.querySelectorAll('#headersContainer .header-row');
+  const headers = {};
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const k = inputs[0].value.trim();
+    const v = inputs[1].value.trim();
+    if (k) headers[k] = v;
+  });
+  return headers;
+}
+
+// ── PARAMS ─────────────────────────────────
+function getParams() {
+  const rows = document.querySelectorAll('#paramsContainer .header-row');
+  const params = {};
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const k = inputs[0].value.trim();
+    const v = inputs[1].value.trim();
+    if (k) params[k] = v;
+  });
+  return params;
+}
+
+function buildURL(base) {
+  const params = getParams();
+  const keys = Object.keys(params);
+  if (!keys.length) return base;
+  // Remove existing query string duplication
+  const url = new URL(base.includes('?') ? base : base);
+  keys.forEach(k => url.searchParams.set(k, params[k]));
+  return url.toString();
+}
+
+// ── FORMAT JSON ────────────────────────────
+function formatJSON() {
+  const ta = document.getElementById('bodyInput');
+  try {
+    ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+  } catch(e) {
+    alert('❌ Invalid JSON — please check your body!');
+  }
+}
+function clearBody() {
+  document.getElementById('bodyInput').value = '';
+}
+
+// ── SYNTAX HIGHLIGHT ───────────────────────
+function highlight(json) {
+  if (typeof json !== 'string') json = JSON.stringify(json, null, 2);
+  return json
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+      if (/^"/.test(m)) {
+        if (/:$/.test(m)) return `<span class="json-key">${m}</span>`;
+        return `<span class="json-str">${m}</span>`;
+      }
+      if (/true|false/.test(m)) return `<span class="json-bool">${m}</span>`;
+      if (/null/.test(m)) return `<span class="json-null">${m}</span>`;
+      return `<span class="json-num">${m}</span>`;
+    });
+}
+
+// ── SEND REQUEST ───────────────────────────
+async function sendRequest() {
+  const method  = document.getElementById('method').value;
+  const rawUrl  = document.getElementById('urlInput').value.trim();
+  const body    = document.getElementById('bodyInput').value.trim();
+  const headers = getHeaders();
+
+  if (!rawUrl) { alert('Please enter a URL!'); return; }
+
+  // Merge auth query params with regular params
+  const authQP = getAuthQueryParam();
+  const allParams = { ...getParams(), ...authQP };
+
+  // Build final URL with params
+  let url = rawUrl;
+  try {
+    const base = new URL(rawUrl);
+    Object.entries(allParams).forEach(([k,v]) => base.searchParams.set(k,v));
+    url = base.toString();
+  } catch(e) {}
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Sending...';
+
+  // Show loading
+  document.getElementById('responsePanel').innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      Sending request to <strong>${url.split('?')[0]}</strong> ...
+    </div>`;
+
+  const startTime = Date.now();
+
+  try {
+    const options = { method, headers: { ...headers, ...getAuthHeaders() } };
+    if (['POST','PUT','PATCH'].includes(method) && body) {
+      options.body = body;
+    }
+
+    const res = await fetch(url, options);
+    const elapsed = Date.now() - startTime;
+    const resText = await res.text();
+    let resData = null;
+    let isJSON = false;
+
+    try { resData = JSON.parse(resText); isJSON = true; } catch(e) {}
+
+    const size = new Blob([resText]).size;
+    const sizeStr = size > 1024 ? (size/1024).toFixed(1) + ' KB' : size + ' B';
+
+    // Status class
+    const sc = res.status;
+    const sClass = sc < 300 ? 's2xx' : sc < 400 ? 's3xx' : sc < 500 ? 's4xx' : 's5xx';
+
+    // Response headers
+    const resHeaders = {};
+    res.headers.forEach((v,k) => resHeaders[k] = v);
+
+    // Save to history
+    saveHistory({ method, url: rawUrl, status: sc, time: elapsed, ok: res.ok });
+
+    // Render response
+    document.getElementById('responsePanel').innerHTML = `
+      <div class="response-header">
+        <span class="response-title">RESPONSE</span>
+        <span class="status-badge ${sClass}">${sc} ${res.statusText}</span>
+        <span class="time-badge">⏱ ${elapsed}ms</span>
+        <span class="size-badge">📦 ${sizeStr}</span>
+        <button class="copy-btn" onclick="copyResponse()">📋 Copy</button>
+      </div>
+
+      <div class="response-tabs">
+        <button class="tab active" onclick="switchRespTab('body', this)">Body</button>
+        <button class="tab" onclick="switchRespTab('headers', this)">Response Headers</button>
+        <button class="tab" onclick="switchRespTab('raw', this)">Raw</button>
+      </div>
+
+      <div id="resp-body" class="tab-content active">
+        <pre id="prettyBody">${isJSON ? highlight(resData) : escapeHTML(resText)}</pre>
+      </div>
+      <div id="resp-headers" class="tab-content">
+        <pre>${highlight(resHeaders)}</pre>
+      </div>
+      <div id="resp-raw" class="tab-content">
+        <pre id="rawBody">${escapeHTML(resText)}</pre>
+      </div>`;
+
+  } catch(err) {
+    const elapsed = Date.now() - startTime;
+    saveHistory({ method, url: rawUrl, status: 'ERR', time: elapsed, ok: false });
+    document.getElementById('responsePanel').innerHTML = `
+      <div class="response-header">
+        <span class="response-title">RESPONSE</span>
+        <span class="status-badge s5xx">Network Error</span>
+        <span class="time-badge">⏱ ${elapsed}ms</span>
+      </div>
+      <div class="error-box">
+        ❌ <strong>Request Failed</strong><br/><br/>
+        ${escapeHTML(err.message)}<br/><br/>
+        <strong>Possible reasons:</strong><br/>
+        • CORS policy blocked the request<br/>
+        • Network unavailable / wrong URL<br/>
+        • API server is down<br/>
+        • Invalid API key
+      </div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '▶ Send';
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── RESPONSE TABS ──────────────────────────
+function switchRespTab(name, btn) {
+  document.querySelectorAll('.response-tabs .tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#responsePanel .tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('resp-' + name).classList.add('active');
+}
+
+// ── COPY RESPONSE ─────────────────────────
+function copyResponse() {
+  const raw = document.getElementById('rawBody') || document.getElementById('prettyBody');
+  if (raw) {
+    navigator.clipboard.writeText(raw.innerText)
+      .then(() => alert('✅ Response copied to clipboard!'))
+      .catch(() => alert('Copy failed — please manually select and copy.'));
+  }
+}
+
+// ── HISTORY ───────────────────────────────
+function saveHistory(item) {
+  item.timestamp = new Date().toLocaleTimeString();
+  history.unshift(item);
+  if (history.length > 30) history = history.slice(0, 30);
+  localStorage.setItem('qa_api_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if (!history.length) {
+    el.innerHTML = '<div class="no-history">No requests yet.<br/>Send your first API call!</div>';
+    return;
+  }
+  el.innerHTML = history.map((h, i) => `
+    <div class="history-item" onclick="loadHistory(${i})">
+      <span class="method-pill ${h.method}">${h.method}</span>
+      <div>
+        <div class="url-text">${h.url.replace(/key=[^&]+/, 'key=***')}</div>
+        <div style="font-size:0.68rem;color:var(--muted);margin-top:3px;">
+          ${h.timestamp} · ${h.time}ms
+        </div>
+      </div>
+      <div class="status-dot" style="background:${h.ok ? 'var(--success)' : 'var(--danger)'}"></div>
+    </div>`).join('');
+}
+
+function loadHistory(i) {
+  const h = history[i];
+  document.getElementById('urlInput').value = h.url;
+  document.getElementById('method').value = h.method;
+  updateMethodColor();
+}
+
+function clearHistory() {
+  if (confirm('Clear all history?')) {
+    history = [];
+    localStorage.removeItem('qa_api_history');
+    renderHistory();
+  }
+}
+
+// ── KEYBOARD SHORTCUT (Ctrl+Enter to send) ─
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') sendRequest();
+});
+</script>
+</body>
+</html>
